@@ -599,6 +599,24 @@ end
     @test p._extra["extra"]["a"] == [1, 2]
     @test canon(JSON.parse(M.tojson(p))) == canon(JSON.parse(json))
     @test_throws M.SchemaValidationError M.fromjson(M.RootType, """{"productId": 1, "productName": "x", "price": 0}""")
+    # the dict of the additional properties, from a `Dict`, a `JSON.Object`, a named tuple
+    # and keys that are not strings, with each value converted
+    d = M._jsfrom(Dict{String, Any}, Dict("a" => 1, "b" => [true, nothing]))
+    @test d isa Dict{String, Any} && d == Dict("a" => 1, "b" => [true, nothing])
+    o = M._jsfrom(Dict{String, Any}, JSON.parse("""{"a": {"b": 2.5}, "c": "s"}"""))
+    @test o isa Dict{String, Any} && o["a"]["b"] == 2.5 && o["c"] == "s"
+    @test M._jsfrom(Dict{String, Int}, (a = 1, b = 2.0)) == Dict("a" => 1, "b" => 2)
+    @test M._jsfrom(Dict{String, Float64}, Dict(:x => 1, :y => 2)) == Dict("x" => 1.0, "y" => 2.0)
+    @test M._jsfrom(Dict{String, Float64}, Dict(:x => 1)) isa Dict{String, Float64}
+    @test_throws "expected an integer, got \"x\"" M._jsfrom(Dict{String, Int}, Dict("a" => "x"))
+    @test_throws "expected an object, got 1" M._jsfrom(Dict{String, Int}, 1)
+    # through the keyword constructor, with and without `_extra`
+    dims = M.ProductDimensions(length = 1, width = 2, height = 3)
+    @test dims._extra == Dict{String, Any}()
+    p2 = M.Product(productId = 1, productName = "x", price = 1.5, dimensions = dims,
+                   _extra = Dict("note" => "n", "labels" => Any[1, "a"], "obj" => Dict("k" => nothing)))
+    @test p2._extra isa Dict{String, Any} && p2._extra["labels"] == [1, "a"] && p2._extra["obj"]["k"] === nothing
+    @test M.fromjson(M.Product, M.tojson(p2)) == p2
 end
 
 @testset "References by \$id" begin

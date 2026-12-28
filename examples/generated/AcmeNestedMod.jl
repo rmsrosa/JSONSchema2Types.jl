@@ -193,7 +193,13 @@ end
 function _jsfrom(::Type{Dict{String, T}}, x) where {T}
     x = _jsobject(x)
     x isa AbstractDict || _jsfail("expected an object, got $(repr(x))")
-    return Dict{String, T}(String(k) => _jsfrom(T, v) for (k, v) in x)
+    # (a typed loop, not a generator of `String => T` pairs: with `T = Any` those pairs have
+    # an abstract type, which code compiled ahead of time, e.g. to WebAssembly, rejects)
+    d = Dict{String, T}()
+    for (k, v) in x
+        d[String(k)] = _jsfrom(T, v)
+    end
+    return d
 end
 
 function _jsfrom(::Type{T}, x) where {T <: AbstractSchemaEnum}
