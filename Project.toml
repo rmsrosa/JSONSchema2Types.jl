@@ -1,7 +1,7 @@
 name = "JSONSchema2Types"
 uuid = "38c7664c-84d6-45d1-bcea-a9d5c42a5a74"
 authors = ["Ricardo Rosa <rmsrosa@gmail.com>"]
-version = "0.1.0"
+version = "0.1.1"
 
 [deps]
 Downloads = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
